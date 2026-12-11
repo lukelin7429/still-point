@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f0e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Still Point">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Still Point</title>
+<style>
+  :root {
+    --paper: #f4f0e8;
+    --card: #fbf9f4;
+    --ink: #2f2d29;
+    --soft: #6d6860;
+    --line: #e2dccf;
+    --sage: #6f7f6c;
+    --sage-deep: #55644f;
+    --sage-light: #dfe5da;
+    --clay: #b08463;
+    --serif: "Iowan Old Style", "Palatino", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.55; }
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  main { max-width: 520px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 20px 24px; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.25; margin: 0; }
+  h1 { font-size: 30px; }
+  h2 { font-size: 23px; margin: 30px 0 10px; }
+  h3 { font-size: 19px; margin-bottom: 4px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--soft); }
+  .small { font-size: 14px; }
+  .pali { font-style: italic; color: var(--soft); }
+  .view { display: none; }
+  .view.active { display: block; animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+
+  /* Sit */
+  .objects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 6px; }
+  .obj { border: 1.5px solid var(--line); background: var(--card); border-radius: 16px; padding: 12px 6px 10px; text-align: center; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+  .obj svg { display: block; margin: 0 auto 6px; }
+  .obj[aria-pressed="true"] { border-color: var(--sage); background: var(--sage-light); }
+  details.how { margin: 4px 0 14px; }
+  details.how summary { color: var(--sage-deep); font-size: 15px; cursor: pointer; list-style: none; padding: 6px 0; }
+  details.how summary::-webkit-details-marker { display: none; }
+  details.how summary::before { content: "+ "; }
+  details.how[open] summary::before { content: "\2013  "; }
+  details.how ol { padding-left: 20px; margin: 4px 0 8px; }
+  details.how li { margin-bottom: 6px; }
+  .durations { display: flex; gap: 8px; justify-content: center; margin: 6px 0 4px; }
+  .dur { min-width: 58px; border: 1.5px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; }
+  .dur[aria-pressed="true"] { border-color: var(--sage); background: var(--sage-light); }
+  .dial { position: relative; width: 250px; height: 250px; margin: 22px auto 18px; }
+  .dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .dial .track { stroke: var(--line); }
+  .dial .prog { stroke: var(--sage); transition: stroke-dashoffset .3s linear; }
+  .dial .readout { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .time { font-family: var(--serif); font-size: 52px; letter-spacing: 1px; }
+  .dial .caption { font-size: 14px; color: var(--soft); margin-top: 2px; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 999px; padding: 15px; font: inherit; font-size: 17px; cursor: pointer; }
+  .btn.primary { background: var(--sage-deep); color: #fff; }
+  .btn.ghost { background: transparent; color: var(--soft); border: 1.5px solid var(--line); }
+  .btn + .btn { margin-top: 10px; }
+  .row { display: flex; gap: 10px; }
+  .row .btn + .btn { margin-top: 0; }
+  body.sitting .hide-while-sitting { display: none; }
+  body.sitting nav { display: none; }
+  .settle { text-align: center; font-family: var(--serif); font-size: 19px; color: var(--soft); min-height: 30px; }
+
+  /* Log */
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .stat b { display: block; font-family: var(--serif); font-weight: 500; font-size: 28px; }
+  .stat span { font-size: 14px; color: var(--soft); }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-head button { border: 0; background: none; font-size: 22px; color: var(--sage-deep); padding: 4px 12px; cursor: pointer; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal .dow { font-size: 12px; color: var(--soft); padding-bottom: 4px; }
+  .cal .day { position: relative; padding: 7px 0 13px; font-size: 14px; border-radius: 10px; }
+  .cal .day.today { background: var(--sage-light); }
+  .cal .day.sat::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--clay); }
+  .entry { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
+  .entry:first-child { border-top: 0; }
+  .entry .what { flex: 1; }
+  .entry .note { font-family: var(--serif); font-style: italic; color: var(--soft); }
+  .entry button { border: 0; background: none; color: var(--soft); font-size: 13px; cursor: pointer; padding: 2px 0 2px 8px; }
+  label { display: block; font-size: 14px; color: var(--soft); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  textarea { min-height: 76px; resize: vertical; }
+
+  /* Reading pages */
+  .benefit h3 { color: var(--sage-deep); }
+  table.im { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .im-card { border-left: 4px solid var(--sage); }
+  .im-card.k { border-left-color: var(--clay); }
+  .im-card dl { margin: 8px 0 0; display: grid; grid-template-columns: 92px 1fr; gap: 4px 10px; font-size: 15px; }
+  .im-card dt { color: var(--soft); }
+  .im-card dd { margin: 0; }
+  blockquote { margin: 10px 0; padding: 12px 16px; border-radius: 14px; background: var(--sage-light); font-family: var(--serif); font-size: 18px; }
+  .note-box { font-size: 15px; color: var(--soft); border-top: 1px solid var(--line); padding-top: 14px; margin-top: 24px; }
+
+  /* Nav */
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(244,240,232,.96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
+  nav .in { display: flex; width: 100%; max-width: 520px; }
+  nav button { flex: 1; border: 0; background: none; font: inherit; font-size: 12px; color: var(--soft); padding: 9px 0 10px; cursor: pointer; }
+  nav button svg { display: block; margin: 0 auto 3px; }
+  nav button.active { color: var(--sage-deep); }
+
+  /* Sheet */
+  .sheet-wrap { position: fixed; inset: 0; background: rgba(47,45,41,.35); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet-wrap.open { display: flex; }
+  .sheet { background: var(--paper); width: 100%; max-width: 520px; border-radius: 22px 22px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); animation: up .3s ease; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 999px; padding: 9px 18px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 20; }
+  .toast.show { opacity: .92; }
+</style>
+</head>
+<body>
+<main>
+
+<!-- ============ SIT ============ -->
+<section id="v-sit" class="view active">
+  <div class="top hide-while-sitting">
+    <h1>Still Point</h1>
+    <span class="muted small" id="greeting"></span>
+  </div>
+
+  <div class="hide-while-sitting">
+    <p class="muted" style="margin-bottom:6px">What will you rest your mind on?</p>
+    <div class="objects" role="group" aria-label="Meditation object">
+      <button class="obj" data-obj="breath" aria-pressed="true">
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#55644f" stroke-width="1.6" stroke-linecap="round"><path d="M5 13c5 0 6-4 11-4s6 4 13 4"/><path d="M5 19c5 0 6-4 11-4s6 4 13 4"/><path d="M5 25c5 0 6-4 11-4s6 4 13 4"/></svg>
+        Breath
+      </button>
+      <button class="obj" data-obj="rock" aria-pressed="false">
+        <svg width="34" height="34" viewBox="0 0 34 34"><ellipse cx="17" cy="20" rx="12" ry="8" fill="#7a8678"/><ellipse cx="14" cy="17" rx="6" ry="2.6" fill="#8e9a8b"/></svg>
+        Gratitude rock
+      </button>
+      <button class="obj" data-obj="kindness" aria-pressed="false">
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#b08463" stroke-width="1.6"><path d="M17 27s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z"/></svg>
+        Kindness
+      </button>
+    </div>
+
+    <details class="how" data-for="breath">
+      <summary>How to sit with the breath</summary>
+      <ol>
+        <li>Sit comfortably, back upright but not stiff. Let the hands rest.</li>
+        <li>Notice where you feel the breath most clearly, often at the tip of the nose or the upper lip. Rest your attention there. Don't control the breath; just feel it.</li>
+        <li>At first, counting helps. Breathe in and out: "one." In and out: "two." Count up to ten, then start again at one.</li>
+        <li>When you lose count or drift away, that's normal. Gently start again at one. No scolding.</li>
+        <li>When the mind is calmer, you can let the counting go and simply stay with the feeling of the breath.</li>
+      </ol>
+      <p class="small muted">This is mindfulness of breathing (<span class="pali">ānāpānasati</span>), the method the <i>Visuddhimagga</i> (The Path of Purification, ch. VIII) describes, counting included.</p>
+    </details>
+    <details class="how" data-for="rock" hidden>
+      <summary>How to sit with your gratitude rock</summary>
+      <ol>
+        <li>Place the rock about an arm's length away, a little below eye level.</li>
+        <li>Look at it gently, eyes relaxed, not staring. Take in its whole shape and color.</li>
+        <li>If a word helps, repeat it silently and softly: "earth&hellip; earth&hellip;" or "thank you&hellip;"</li>
+        <li>When the mind wanders, come back to the rock. That coming back <i>is</i> the practice.</li>
+        <li>After a while, close your eyes and see if you can picture the rock. When the picture fades, open your eyes and look again.</li>
+      </ol>
+      <p class="small muted">This is close to the "earth kasiṇa" (<span class="pali">pathavī-kasiṇa</span>), one of the forty classic meditation objects in the <i>Visuddhimagga</i> (ch. IV), which begins by gazing at a physical object. Your rock also carries gratitude, and that softens the heart as it settles.</p>
+    </details>
+    <details class="how" data-for="kindness" hidden>
+      <summary>How to practice loving-kindness</summary>
+      <ol>
+        <li>Settle with a few slow breaths.</li>
+        <li>Begin with yourself. Silently repeat: <i>May I be safe. May I be peaceful. May I be healthy and strong. May I live with ease.</i></li>
+        <li>Then picture someone dear to you and wish them the same: <i>May you be safe&hellip;</i></li>
+        <li>Then someone neutral, like a person you pass at the station. If you like, someone difficult.</li>
+        <li>Finally, let the wish spread to all beings, animals included: <i>May all beings be safe and at peace.</i></li>
+      </ol>
+      <p class="small muted">Loving-kindness (<span class="pali">mettā</span>) is taught in the <i>Visuddhimagga</i> (ch. IX), beginning with oneself, then a dear person, a neutral person, and a difficult person.</p>
+    </details>
+
+    <p class="muted" style="text-align:center;margin:4px 0 0">How long?</p>
+    <div class="durations" role="group" aria-label="Duration">
+      <button class="dur" data-min="5">5 min</button>
+      <button class="dur" data-min="10">10</button>
+      <button class="dur" data-min="15">15</button>
+      <button class="dur" data-min="20">20</button>
+    </div>
+  </div>
+
+  <div class="dial" aria-live="polite">
+    <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54" fill="none" stroke-width="3"/><circle class="prog" id="prog" cx="60" cy="60" r="54" fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="339.3"/></svg>
+    <div class="readout"><div class="time" id="time">10:00</div><div class="caption" id="caption">Breath</div></div>
+  </div>
+  <p class="settle" id="settle"></p>
+
+  <div id="ctl-idle"><button class="btn primary" id="start">Begin</button></div>
+  <div id="ctl-run" hidden><button class="btn ghost" id="stop">End now</button></div>
+  <p class="small muted hide-while-sitting" style="text-align:center;margin-top:14px">A soft bell rings at the start and the end. Your screen stays on while you sit.</p>
+</section>
+
+<!-- ============ LOG ============ -->
+<section id="v-log" class="view">
+  <div class="top"><h1>Your sittings</h1></div>
+  <div class="stats">
+    <div class="stat"><b id="s-month">0</b><span>minutes this month</span></div>
+    <div class="stat"><b id="s-count">0</b><span>sittings in all</span></div>
+  </div>
+  <div class="card">
+    <div class="cal-head"><button id="cal-prev" aria-label="Previous month">&lsaquo;</button><h3 id="cal-title"></h3><button id="cal-next" aria-label="Next month">&rsaquo;</button></div>
+    <div class="cal" id="cal"></div>
+  </div>
+  <p class="small muted">No streaks, no scores. A dot just means you gave yourself some quiet that day. Missing a day is fine; sit again tomorrow.</p>
+
+  <h2>Recent</h2>
+  <div class="card" id="entries"></div>
+
+  <h2>Add a sitting</h2>
+  <p class="small muted">For a time you sat without the app.</p>
+  <div class="card">
+    <label for="add-date">Date</label><input type="date" id="add-date">
+    <div class="row">
+      <div style="flex:1"><label for="add-min">Minutes</label><input type="number" id="add-min" min="1" max="240" value="10" inputmode="numeric"></div>
+      <div style="flex:1.4"><label for="add-obj">Object</label>
+        <select id="add-obj"><option value="breath">Breath</option><option value="rock">Gratitude rock</option><option value="kindness">Kindness</option></select></div>
+    </div>
+    <label for="add-note">A line about it (optional)</label><input type="text" id="add-note" maxlength="200">
+    <button class="btn primary" id="add-save" style="margin-top:14px">Add</button>
+  </div>
+
+  <h2>Your privacy</h2>
+  <div class="card">
+    <p>Everything you record stays on this phone. There is no account, no server, and no tracking. Nobody else can see whether or when you sit.</p>
+    <p class="small muted">Because your log lives only here, make a backup now and then. If you delete the app or clear Safari's data, the log goes with it.</p>
+    <div class="row"><button class="btn ghost" id="export">Back up</button><button class="btn ghost" id="import-btn">Restore</button></div>
+    <input type="file" id="import" accept="application/json,.json" hidden>
+  </div>
+</section>
+
+<!-- ============ WHY ============ -->
+<section id="v-why" class="view">
+  <div class="top"><h1>Why sit?</h1></div>
+  <p class="muted">A few quiet minutes a day can do more than it seems.</p>
+
+  <div class="card benefit"><h3>A steadier mind</h3>
+    <p>Each time you return to one simple thing, the breath or your rock, the mind gets a little less pushed around by every passing thought. An old Buddhist image: muddy water, left still, slowly becomes clear.</p></div>
+
+  <div class="card benefit"><h3>Ease in the body</h3>
+    <p>Calm shows up physically too. The texts call it <span class="pali">passaddhi</span>, a lightness and ease of body and mind. Out of that ease comes a quiet happiness (<span class="pali">sukha</span>) that doesn't depend on everything going right.</p></div>
+
+  <div class="card benefit"><h3>Seeing clearly</h3>
+    <p>A settled mind sees more clearly. Things that felt tangled often look simpler after a few quiet minutes. In the old teachings, calm (<span class="pali">samatha</span>) is the ground for insight (<span class="pali">vipassanā</span>).</p></div>
+
+  <div class="card benefit"><h3>Space and freedom</h3>
+    <p>Meditation opens a little space between what happens and how you react. You still feel everything; you just aren't swept away by it. That space is a kind of freedom, and on hard days it is what keeps you sane.</p></div>
+
+  <div class="card benefit"><h3>Caring without breaking</h3>
+    <p>If you feel other beings' pain deeply, a daily practice gives that care somewhere steady to stand. Compassion lasts longer when it is balanced by equanimity. (See <a href="#" data-go="heart">Heart</a>.)</p></div>
+
+  <div class="card benefit"><h3>Sleeping well</h3>
+    <p>The Buddha listed eleven benefits of loving-kindness. The first three: you fall asleep easily, you wake up easily, and you don't have bad dreams.</p>
+    <p class="small muted">Aṅguttara Nikāya 11.15</p></div>
+
+  <div class="card benefit"><h3>Small is enough</h3>
+    <p>Five or ten minutes is plenty. Showing up matters more than sitting long. Some days the mind will be busy the whole time. That sitting still counts.</p></div>
+</section>
+
+<!-- ============ HEART ============ -->
+<section id="v-heart" class="view">
+  <div class="top"><h1>The four immeasurables</h1></div>
+  <p>Buddhism names four "immeasurable" qualities of the heart (<span class="pali">brahmavihāra</span>). They work as a team.</p>
+
+  <div class="card im-card"><h3>Loving-kindness</h3><span class="pali">mettā</span>
+    <dl><dt>The wish</dt><dd>May you be happy.</dd><dt>Looks like it</dt><dd>Attachment, wanting to hold on</dd><dt>Opposite</dt><dd>Ill will</dd></dl></div>
+  <div class="card im-card k"><h3>Compassion</h3><span class="pali">karuṇā</span>
+    <dl><dt>The wish</dt><dd>May you be free from suffering.</dd><dt>Looks like it</dt><dd>Grief that drowns you</dd><dt>Opposite</dt><dd>Cruelty</dd></dl></div>
+  <div class="card im-card"><h3>Sympathetic joy</h3><span class="pali">muditā</span>
+    <dl><dt>The wish</dt><dd>I'm glad for your happiness.</dd><dt>Looks like it</dt><dd>Giddy excitement about my own gains</dd><dt>Opposite</dt><dd>Discontent and envy</dd></dl></div>
+  <div class="card im-card"><h3>Equanimity</h3><span class="pali">upekkhā</span>
+    <dl><dt>The wish</dt><dd>Things are as they are. I can stay steady.</dd><dt>Looks like it</dt><dd>Indifference, "I don't care"</dd><dt>Opposite</dt><dd>Craving and resentment</dd></dl></div>
+  <p class="small muted">"Looks like it" is what the <i>Visuddhimagga</i> (ch. IX) calls the near enemy: a state that resembles the quality but is not it. The opposite is the far enemy.</p>
+
+  <h2>Why compassion needs equanimity</h2>
+  <p>If you have only compassion, all the suffering you see will be more than you can bear. Grief looks so much like compassion that Buddhaghosa calls it compassion's near enemy.</p>
+  <p>Equanimity is not coldness. It is the keel that keeps the boat upright, so that you can keep caring tomorrow, and the day after, and for years.</p>
+  <blockquote>Care fully. Stay steady. Both are part of love.</blockquote>
+
+  <h2>When you see suffering you can't fix</h2>
+  <ol>
+    <li>Stop and take three slow breaths. Feel your feet on the ground.</li>
+    <li>Do the small thing you can do. If it is safe to stop, moving an animal off the road so it isn't hit again is already a kindness.</li>
+    <li>Let yourself be sad. Tears are compassion too.</li>
+    <li>Offer a dedication, aloud or silently:</li>
+  </ol>
+  <blockquote>May whatever goodness I have done be shared with this being. May you be free from fear and pain. May you be at peace, and may you find a good and gentle rebirth.</blockquote>
+  <ol start="5">
+    <li>Then come back to your breath, or to your rock, for a few minutes.</li>
+  </ol>
+
+  <div class="note-box">
+    <p>If a painful image keeps coming back for weeks, or you can't sleep, please talk with someone: a friend, a counselor, or a doctor. This app is a companion, not a replacement for that kind of care.</p>
+  </div>
+</section>
+
+</main>
+
+<nav><div class="in">
+  <button data-view="sit" class="active"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>Sit</button>
+  <button data-view="log"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Log</button>
+  <button data-view="why"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21c-5-3-8-7-8-11a8 8 0 0 1 16 0c0 4-3 8-8 11z"/><path d="M12 8v5"/></svg>Why</button>
+  <button data-view="heart"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg>Heart</button>
+</div></nav>
+
+<!-- After-sitting sheet -->
+<div class="sheet-wrap" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet">
+    <h2 id="sheet-title" style="margin-top:0">Well done.</h2>
+    <p class="muted" id="sheet-sub"></p>
+    <label for="sheet-note">One line about how you feel (optional)</label>
+    <textarea id="sheet-note" maxlength="300" placeholder="Calmer than before&hellip;"></textarea>
+    <div class="row" style="margin-top:14px"><button class="btn ghost" id="sheet-skip">Don't save</button><button class="btn primary" id="sheet-save">Save</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+  // ---------- Storage (this phone only) ----------
+  const KEY = 'stillpoint.v1';
+  const OBJ = { breath: 'Breath', rock: 'Gratitude rock', kindness: 'Kindness' };
+  const load = () => {
+    try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.sessions)) return d; } catch (e) {}
+    return { sessions: [], prefs: { obj: 'breath', min: 10 } };
+  };
+  let db = load();
+  const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, '0');
+  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); };
+
+  // ---------- Navigation ----------
+  const show = (name) => {
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'v-' + name));
+    document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+    if (name === 'log') renderLog();
+    window.scrollTo(0, 0);
+  };
+  document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
+  document.querySelectorAll('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); show(a.dataset.go); }));
+
+  const h = new Date().getHours();
+  $('greeting').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+
+  // ---------- Choices ----------
+  const setObj = (o) => {
+    db.prefs.obj = o; save();
+    document.querySelectorAll('.obj').forEach((b) => b.setAttribute('aria-pressed', b.dataset.obj === o));
+    document.querySelectorAll('details.how').forEach((d) => { d.hidden = d.dataset.for !== o; });
+    $('caption').textContent = OBJ[o];
+  };
+  const setMin = (m) => {
+    db.prefs.min = m; save();
+    document.querySelectorAll('.dur').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.min) === m));
+    $('time').textContent = `${pad(m)}:00`;
+  };
+  document.querySelectorAll('.obj').forEach((b) => b.addEventListener('click', () => setObj(b.dataset.obj)));
+  document.querySelectorAll('.dur').forEach((b) => b.addEventListener('click', () => setMin(Number(b.dataset.min))));
+  setObj(db.prefs.obj || 'breath');
+  setMin(db.prefs.min || 10);
+
+  // ---------- Bell (synthesized, no files) ----------
+  let ac = null;
+  const bell = () => {
+    if (!ac) return;
+    const now = ac.currentTime;
+    const master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination);
+    [[528, 1, 6], [1056 * 1.003, 0.35, 4], [1584 * 0.997, 0.18, 2.5], [2640, 0.06, 1.2]].forEach(([f, a, dur]) => {
+      const o = ac.createOscillator(); const g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(a, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g); g.connect(master); o.start(now); o.stop(now + dur + 0.1);
+    });
+    if (navigator.vibrate) navigator.vibrate(120);
+  };
+
+  // ---------- Wake lock ----------
+  let lock = null;
+  const wake = async () => { try { if ('wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch (e) {} };
+  const unwake = () => { try { lock && lock.release(); } catch (e) {} lock = null; };
+
+  // ---------- Timer ----------
+  const C = 339.3;
+  let run = null; // { start, end, total, obj, tick }
+  const lines = ['Settle in.', 'Arriving here.', 'Nothing to fix right now.', 'Just this breath.', 'Back again, gently.'];
+  const paint = () => {
+    if (!run) return;
+    const left = Math.max(0, run.end - Date.now());
+    const s = Math.ceil(left / 1000);
+    $('time').textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+    $('prog').style.strokeDashoffset = String(C * (left / run.total));
+    const el = Math.floor((Date.now() - run.start) / 60000);
+    $('settle').textContent = run.obj === 'kindness' ? (el % 2 ? 'May all beings be at peace.' : 'May I be at peace.') : lines[el % lines.length];
+    if (left <= 0) finish(true);
+  };
+  const begin = () => {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { ac = null; }
+    bell();
+    const total = db.prefs.min * 60000;
+    run = { start: Date.now(), end: Date.now() + total, total, obj: db.prefs.obj };
+    run.tick = setInterval(paint, 250);
+    document.body.classList.add('sitting');
+    $('ctl-idle').hidden = true; $('ctl-run').hidden = false;
+    wake(); paint();
+  };
+  let pending = null;
+  const finish = (complete) => {
+    if (!run) return;
+    clearInterval(run.tick);
+    const minutes = complete ? Math.round(run.total / 60000) : Math.floor((Date.now() - run.start) / 60000);
+    pending = { id: uid(), date: ymd(new Date(run.start)), start: new Date(run.start).toISOString(), minutes, obj: run.obj, note: '' };
+    if (complete) bell();
+    run = null; unwake();
+    document.body.classList.remove('sitting');
+    $('ctl-idle').hidden = false; $('ctl-run').hidden = true;
+    $('settle').textContent = '';
+    $('prog').style.strokeDashoffset = String(C);
+    setMin(db.prefs.min);
+    if (minutes < 1) { pending = null; toast('Less than a minute, so nothing was saved.'); return; }
+    $('sheet-sub').textContent = `${minutes} minute${minutes === 1 ? '' : 's'} ${{ breath: 'with the breath', rock: 'with your gratitude rock', kindness: 'of loving-kindness' }[pending.obj]}.`;
+    $('sheet-note').value = '';
+    $('sheet').classList.add('open');
+  };
+  $('start').addEventListener('click', begin);
+  $('stop').addEventListener('click', () => finish(false));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && run) { wake(); paint(); } });
+
+  $('sheet-save').addEventListener('click', () => {
+    if (pending) { pending.note = $('sheet-note').value.trim(); db.sessions.push(pending); save(); }
+    pending = null; $('sheet').classList.remove('open'); toast('Saved on this phone.');
+  });
+  $('sheet-skip').addEventListener('click', () => { pending = null; $('sheet').classList.remove('open'); });
+
+  // ---------- Log ----------
+  let calMonth = new Date(); calMonth.setDate(1);
+  const renderLog = () => {
+    const now = new Date();
+    const thisMonth = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+    $('s-month').textContent = db.sessions.filter((s) => s.date.startsWith(thisMonth)).reduce((a, s) => a + s.minutes, 0);
+    $('s-count').textContent = db.sessions.length;
+
+    const y = calMonth.getFullYear(), m = calMonth.getMonth();
+    $('cal-title').textContent = calMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const days = new Set(db.sessions.map((s) => s.date));
+    let html = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<div class="dow">${d}</div>`).join('');
+    const first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
+    for (let i = 0; i < first; i++) html += '<div></div>';
+    for (let d = 1; d <= n; d++) {
+      const key = `${y}-${pad(m + 1)}-${pad(d)}`;
+      html += `<div class="day${days.has(key) ? ' sat' : ''}${key === ymd(now) ? ' today' : ''}">${d}</div>`;
+    }
+    $('cal').innerHTML = html;
+
+    const list = [...db.sessions].sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 30);
+    $('entries').innerHTML = list.length ? list.map((s) => {
+      const d = new Date(s.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      return `<div class="entry"><div class="what"><div>${d} &middot; ${s.minutes} min &middot; ${OBJ[s.obj] || ''}</div>${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}</div><button data-del="${s.id}">Remove</button></div>`;
+    }).join('') : '<p class="muted" style="margin:0">Nothing here yet. Your first sitting will show up here.</p>';
+    $('entries').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+      if (!confirm('Remove this sitting from your log?')) return;
+      db.sessions = db.sessions.filter((s) => s.id !== b.dataset.del); save(); renderLog();
+    }));
+  };
+  $('cal-prev').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() - 1); renderLog(); });
+  $('cal-next').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderLog(); });
+
+  $('add-date').value = ymd(new Date());
+  $('add-save').addEventListener('click', () => {
+    const date = $('add-date').value, minutes = Math.round(Number($('add-min').value));
+    if (!date || !(minutes >= 1 && minutes <= 240)) { toast('Please enter a date and 1 to 240 minutes.'); return; }
+    db.sessions.push({ id: uid(), date, start: new Date(date + 'T12:00:00').toISOString(), minutes, obj: $('add-obj').value, note: $('add-note').value.trim() });
+    save(); $('add-note').value = ''; renderLog(); toast('Added.');
+  });
+
+  // ---------- Backup ----------
+  $('export').addEventListener('click', async () => {
+    const name = `still-point-backup-${ymd(new Date())}.json`;
+    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Still Point backup' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('import-btn').addEventListener('click', () => $('import').click());
+  $('import').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d || !Array.isArray(d.sessions)) throw new Error('bad');
+      const have = new Set(db.sessions.map((s) => s.id));
+      const add = d.sessions.filter((s) => s && s.id && !have.has(s.id) && /^\d{4}-\d{2}-\d{2}$/.test(s.date) && Number(s.minutes) > 0);
+      db.sessions.push(...add.map((s) => ({ id: String(s.id), date: s.date, start: String(s.start || s.date), minutes: Math.round(Number(s.minutes)), obj: OBJ[s.obj] ? s.obj : 'breath', note: String(s.note || '').slice(0, 300) })));
+      save(); renderLog(); toast(`Restored ${add.length} sitting${add.length === 1 ? '' : 's'}.`);
+    } catch (err) { toast("That file doesn't look like a Still Point backup."); }
+    e.target.value = '';
+  });
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
